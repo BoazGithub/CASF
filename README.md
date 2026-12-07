@@ -1,161 +1,220 @@
-<div align="center">
+# TreeFormer
 
-<h1><b>Breaking Temporal Symmetry in Semantic Change Detection:<br>Cross-Asymmetric Spatio-Temporal Representation Learning Under Weak Supervision</b></h1>
+[![CI](https://github.com/BoazGithub/TreeFormer/actions/workflows/ci.yml/badge.svg)](https://github.com/BoazGithub/TreeFormer/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.3%2B-orange)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-<p>
-  <a href="#">
-    <img src="https://img.shields.io/badge/Code-Coming%20soon-blue?logo=github" alt="Code"/>
-  </a>
-  <a href="#">
-    <img src="https://img.shields.io/badge/Status-Under%20Review-orange" alt="Status"/>
-  </a>
-  <a href="#">
-    <img src="https://img.shields.io/badge/License-Non--Commercial%20Research-lightgrey" alt="License"/>
-  </a>
-</p>
+**TreeFormer** estimates canopy height for every pixel of a 0.5 m aerial
+RGB-NIR image. A LiDAR-derived canopy height model (CHM) is used only as the
+training and evaluation label. The network never receives LiDAR at inference
+time, so a trained model can be applied to imagery alone.
 
-</div>
+![Graphical abstract of TreeFormer](https://github.com/user-attachments/assets/31bbce30-1e99-42ef-9a91-a5fcec4b88ba)
 
----
+## Contents
 
-## Authors
+- [Results](#results)
+- [How it works](#how-it-works)
+- [Installation](#installation)
+- [Data](#data)
+- [Quick start](#quick-start)
+- [Command reference](#command-reference)
+- [Outputs](#outputs)
+- [Configuration](#configuration)
+- [Reproducing the paper](#reproducing-the-paper)
+- [Implementation notes](#implementation-notes)
+- [Repository layout](#repository-layout)
+- [Tests](#tests)
+- [Citation](#citation)
+- [License](#license)
 
-Boaz Mwubahimana, Dingruibo Miao<sup>*</sup>, Yan Jianguo<sup>*</sup>, Yumin Tan, Le Ma, Swalpa Kumar Roy, Ange Felix Nsanziyera, Dukundane R, Xiao Huang, Ruisheng Wang
+## Results
 
-<sup>*</sup> Corresponding authors: [miaodrb@whu.edu.cn](mailto:miaodrb@whu.edu.cn) | [jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn)
+Scores on the sKwanda3D_V1 benchmark and zero-shot transfer, as reported in
+the manuscript:
 
----
+| Setting | Split | RMSE (m) | R² |
+|---|---|---|---|
+| Urban, in-domain | Southwest Kigali (test) | 3.17 | 0.691 |
+| Rural, unseen during training | Northwest Kigali | | 0.72 |
+| Zero-shot transfer | Brisbane, Australia | | 0.668 |
 
-## Overview
+Canopy-mask scores at a 2 m threshold are computed by `evaluate` and reported
+in the manuscript against 15 retrained baselines.
 
-Semantic change detection (SCD) from bi-temporal, high-resolution remote sensing imagery is a directional problem: land cover changes from a preceding state to a later one. Most Siamese-style methods encode both dates with the same symmetric encoder, which weakens the detection of directional transitions and makes the model sensitive to differences in appearance between dates. Dense pixel-level annotation is also costly, and the labels that are available are dominated by unchanged pixels.
+![Sparse and dense predictions from TreeFormer](https://github.com/user-attachments/assets/f2af0126-23eb-41ec-9a1f-579f2e2be4c3)
 
-This work proposes the **Cross-Asymmetric State-Space Framework (CASF)**, a weakly supervised architecture that learns asymmetric temporal representations, multi-scale spatial context, and sequential semantic dependencies together. CASF is built around three ideas:
+<!--
+Demo GIFs: add them here once recorded from real model outputs, for example
+  ![Training progress](docs/figures/training.gif)
+  ![Prediction sweep over the test tiles](docs/figures/predictions.gif)
+Save them under docs/figures/ and commit them with the README.
+-->
 
-- an **asymmetric dual-branch attention** module that couples spatial and temporal features through multiplicative gating, with epoch-specific descriptors;
-- a **cross-temporal fusion network** that runs a bidirectional VisionMamba selective scan over the two epochs, so that gradual and abrupt transitions are both captured;
-- an **uncertainty-aware pseudo-label refinement** (WS-PLR) that combines class-adaptive confidence thresholds with entropy-gated filtering to suppress noisy supervision and the dominance of non-change pixels.
+## How it works
 
-Across three benchmarks (the proposed sKwandaSCD\_V1 dataset, SECOND, and LsSCD-Ex), CASF outperforms eight comparison methods on mean IoU, overall accuracy, and Separated Kappa (SeK). See [Results](#quantitative-results).
+The model has two streams that run in parallel and are merged before decoding.
 
----
+- **Local stream.** A residual convolutional encoder in the ResNet-34 layout
+  captures crown texture and fine shape.
+- **Global stream.** A context-aware vision transformer splits the patch into
+  16 by 16 tokens and models relationships across the whole patch. A learned
+  gate scores each token, and only the highest-scoring share is kept.
+- **Adaptive Global Context Fusion.** A learned gate decides how much each
+  pixel draws from each stream.
+- **Feature Disparity Boosting.** Repeated attention on regions where features
+  change sharply, such as crown edges and shadows.
+- **Edge-informed height head.** Predicts crown boundaries and uses them to
+  sharpen the decoder features before producing the height map.
 
-## Method Summary
+![TreeFormer architecture](https://github.com/user-attachments/assets/7a58bb19-28c2-49d1-a922-3fb7df194998)
 
-| Module | Role |
-|---|---|
-| **MSFFN** (Multi-Scale Feature Fusion Network) | Three CNN branches at full, half and quarter resolution. Fine boundaries, plot-level blocks and district-scale patches are captured at the scales where the change classes separate. |
-| **DbTSAM** (Dual-Branch Temporal-Spatial Attention Mechanism) | Spatial branch for intra-epoch context. Temporal branch with epoch-specific descriptors that are not shared between T1 and T2. The two are coupled by multiplicative gating. |
-| **CTFN** (Cross-Temporal Fusion Network) | Bidirectional VisionMamba selective scan over the two epochs. The step size and the projections are computed from each epoch's attended features. |
-| **WS-PLR** (Weakly Supervised Pseudo-Label Refinement) | Three stages: confidence-based selection with class-wise thresholds, iterative refinement, and entropy-gated rejection of uncertain pixels. |
+Training minimises three terms: a masked height error, a boundary loss, and an
+auxiliary height loss on each decoder level.
 
-Training combines four terms, L_total = λ₁·L_sup + λ₂·L_psu + λ₃·L_temp + λ₄·L_cons: a class-weighted supervised term, a confidence-weighted pseudo-label term, a temporal smoothness term on the fused features, and a multi-scale consistency term (KL divergence between pooled features at two scales). The equations are in the manuscript, Section 3.
+## Installation
 
----
+```bash
+git clone https://github.com/BoazGithub/TreeFormer.git
+cd TreeFormer
+pip install -e ".[dev]"
+```
 
-## Datasets
+Requirements: Python 3.10 or newer, PyTorch 2.3 or newer, and NumPy. A CUDA GPU
+is recommended for full-size 512 by 512 patches; CPU works for the synthetic
+demo and the tests.
 
-| Dataset | Description | Source |
+## Data
+
+Two releases of the data are available:
+
+- Training dataset: <https://drive.google.com/drive/folders/16GWFKszvQOwDsYH3xZ9o-UtpNQvBm3?usp=drive_link>
+- Raw dataset: <https://drive.google.com/drive/folders/1RpF7dNi3lO_p2NjZoU0SjSrvdUZb9?usp=drive_link>
+
+Place the training release in the layout below:
+
+```
+data/sKwanda3D_V1/
+    train/images/*.npy    (4, H, W) float32: red, green, blue, near-infrared
+    train/chm/*.npy       (H, W) float32: canopy height in metres
+    val/images/, val/chm/
+    test/images/, test/chm/
+```
+
+Image and height files share a file name. A height value that is NaN or
+negative counts as "no label", and those pixels are ignored by the loss and by
+every metric.
+
+## Quick start
+
+Check the whole pipeline on random data first:
+
+```bash
+python -m treeformer.cli make-synthetic --root data/demo --size 64
+python -m treeformer.cli init-config --out configs/default.json
+python -m treeformer.cli train --config configs/default.json --root data/demo --out runs/demo --epochs 2
+python -m treeformer.cli evaluate --checkpoint runs/demo/best.pt --split test --root data/demo
+```
+
+Train on the benchmark and export predictions:
+
+```bash
+python -m treeformer.cli train --config configs/default.json --root data/sKwanda3D_V1 --out runs/sKwanda
+python -m treeformer.cli evaluate --checkpoint runs/sKwanda/best.pt --split test --root data/sKwanda3D_V1 --save-predictions
+```
+
+## Command reference
+
+| Command | Purpose | Main options |
 |---|---|---|
-| **sKwandaSCD\_V1** | 512 × 512 bi-temporal patches at 1.07 m from Google Earth, 2020–2024. Three metropolitan areas in Rwanda, 75,000 km². Eight semantic change categories. Weak supervision from aggregated global land-cover (GLC) products (ESA, ESRI, NLA). | This work |
-| **SECOND** | 2,968 pairs of 512 × 512 patches from several Chinese cities, 0.3–0.5 m, six semantic categories. Evaluated for both BCD (mIoU) and SCD (SeK, SeK₃₇). | Yang et al., IEEE TGRS 2023 |
-| **LsSCD-Ex** | Google Earth images from 2013 and 2015 at 0.6 m over Nanjing, about 471 km². 100 annotated pairs of 2048 × 2048 pixels, labeled by remote sensing experts. | Tang et al., JAG 2026 |
+| `init-config` | Write the default configuration | `--out` |
+| `make-synthetic` | Create random patches with the benchmark layout | `--root`, `--size`, `--n-train`, `--n-val`, `--n-test`, `--seed` |
+| `train` | Train and checkpoint each epoch | `--config`, `--root`, `--out`, `--epochs` |
+| `evaluate` | Score a checkpoint on one split | `--checkpoint`, `--split`, `--root`, `--save-predictions` |
 
-**Splits and preprocessing.** Each dataset is divided into 70% training, 15% validation and 15% test using spatially disjoint regions, to avoid leakage between neighbouring samples. Images are cropped into 256 × 256 patches with 50% overlap for training and non-overlapping tiles for inference. Augmentations are flips, 90° rotations, random cropping and colour jitter, applied identically to both dates.
+Run `python -m treeformer.cli <command> --help` for the full list.
 
----
+## Outputs
 
-## Training Settings
+Each run folder contains:
 
-These are the settings reported in the manuscript and used for all methods:
+- `config.json`: the exact settings used.
+- `history.json`: per-epoch training loss, learning rate, and validation metrics.
+- `last.pt` and `best.pt`: checkpoints. `best.pt` holds the lowest validation RMSE.
+- `metrics_<split>.json`: regression (RMSE, MAE, R²) and canopy-mask (precision,
+  recall, F1, IoU, mIoU) scores from `evaluate`.
+- `predictions_<split>/*.npy`: one height map per patch, when `--save-predictions` is given.
 
-| Setting | Value |
-|---|---|
-| Optimizer | AdamW, initial learning rate 1 × 10⁻⁴, cosine annealing |
-| Weight decay | 1 × 10⁻⁴ |
-| Batch size | 16 |
-| Epochs | 200, with early stopping on validation mIoU |
-| Precision | Mixed precision (FP16, AMP) |
-| WS-PLR threshold | τ₀ = 0.95, decay β = 0.95 over K = 10 refinement iterations, τ_min = 0.50 |
-| Entropy rejection budget | γ = 0.30 |
-| Software | Python 3.11, PyTorch 2.6, CUDA 12.4, cuDNN 9 |
-| Hardware | NVIDIA RTX 6000 Ada (48 GB), AMD Threadripper PRO 5995WX, 160 GB RAM |
+## Configuration
 
-Results are reported as mean ± standard deviation over five random seeds.
+`configs/default.json` is written by `init-config`. It has four sections:
 
----
+- `data`: root folder, batch size, workers, and the two label thresholds (2 m).
+- `model`: network widths, ViT width and depth, gating ratio, and module settings.
+- `loss`: weights of the height, edge, and auxiliary losses.
+- `train`: epochs, learning rate, weight decay, gradient clipping, mixed precision,
+  seed, and output folder.
 
-## Quantitative Results
+Any setting can be changed in the JSON file. The checkpoint stores the
+configuration it was trained with, so `evaluate` uses the same model settings.
 
-Mean IoU (mIoU), overall accuracy (OA) and Separated Kappa (SeK), in %. Bold is best, underline is the strongest baseline. Full results with standard deviations are in the main results table of the manuscript.
+## Reproducing the paper
 
-| Method | sKwandaSCD\_V1 mIoU↑ | OA↑ | SeK↑ | SECOND mIoU↑ | OA↑ | SeK↑ | LsSCD-Ex mIoU↑ | OA↑ | SeK↑ |
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ClearSCD | 67.3 | 84.2 | 14.1 | 63.8 | 82.1 | 11.8 | 69.1 | 84.7 | 15.2 |
-| HRSCD-S1 | 69.7 | 85.8 | 16.3 | 66.2 | 83.7 | 13.7 | 71.2 | 86.3 | 17.4 |
-| HRSCD-S2 | 68.9 | 85.1 | 15.8 | 65.4 | 83.2 | 13.2 | 70.8 | 85.9 | 16.9 |
-| ChangeMamba | 72.4 | 87.3 | 19.6 | 69.5 | 85.4 | 17.1 | 74.8 | 88.7 | 21.3 |
-| ChangeMask | 74.1 | 88.2 | 21.4 | 71.3 | 86.8 | 18.9 | 76.3 | 89.4 | 23.1 |
-| SSCD-1 | 75.8 | 89.1 | 23.2 | 73.0 | 87.5 | 20.5 | 78.1 | 90.2 | 25.0 |
-| BiSRNet | 76.5 | 89.7 | 24.1 | 74.2 | 88.1 | 21.3 | 79.0 | 90.8 | 25.8 |
-| SCanNet | <u>77.2</u> | <u>90.1</u> | <u>25.0</u> | <u>75.1</u> | <u>88.6</u> | <u>22.1</u> | <u>79.7</u> | <u>91.1</u> | <u>26.6</u> |
-| **CASF (Ours)** | **84.8** | **93.4** | **30.1** | **81.9** | **92.3** | **27.2** | **84.9** | **93.6** | **31.7** |
+Use `configs/default.json` with the sKwanda3D_V1 splits and seed 42. Some
+settings are not stated in the manuscript and are set to defaults that should
+be checked against the original runs: learning rate, weight decay, ViT width and
+depth, FDBM iterations, and auxiliary-loss weights.
 
-In the manuscript, CASF improves mIoU by up to 8.3 percentage points and SeK by up to 5.1 percentage points over the strongest baseline, while using 23% less computation than the strongest baselines.
+## Implementation notes
 
-### Comparison Methods
+These choices differ from the manuscript and are listed so that results can be
+interpreted correctly:
 
-| Method | Reference |
-|:---|:---|
-| ClearSCD | Tang et al., 2024 |
-| HRSCD-S1 / HRSCD-S2 | [Daudt et al., CVIU 2019](https://doi.org/10.1016/j.cviu.2019.07.003) |
-| ChangeMamba | Chen et al., IEEE TGRS 2024 |
-| ChangeMask | [Zheng et al., ISPRS JPRS 2022](https://doi.org/10.1016/j.isprsjprs.2021.10.015) |
-| SSCD-1 | Zheng et al., 2021 |
-| BiSRNet | [Ding et al., IEEE TGRS 2022](https://doi.org/10.1109/TGRS.2022.3154390) |
-| SCanNet | Ding et al., 2022 |
+- Augmentation uses horizontal and vertical flips, 90-degree rotations, and
+  brightness, contrast, and noise changes. Arbitrary rotations, scaling, and
+  gamma correction are not implemented.
+- Edge labels mark height jumps above the threshold between neighbouring pixels.
+  This replaces the Canny detector.
+- The local stream uses stages 1 to 3 of the ResNet-34 layout, so its output
+  stride is 16 and matches the transformer tokens.
+- Sparse gating keeps the highest-scoring share of tokens and scales them by
+  their gate values.
 
----
+## Repository layout
 
-## Code and Weights
+```
+treeformer/
+    config.py        settings as dataclasses, loadable from JSON
+    data/            dataset, channel statistics, synthetic demo data
+    models/          encoder, context-aware ViT, fusion, disparity, edge head
+    losses.py        height, edge, and auxiliary losses
+    metrics.py       regression and canopy-mask metrics
+    engine.py        training loop, validation, prediction export
+    cli.py           command-line interface
+tests/               unit and end-to-end tests
+configs/             default configuration
+.github/workflows/   continuous integration
+```
 
-The code and pretrained weights will be released with the paper. The repository link will be added here once it is public.
+## Tests
 
-The sKwandaSCD\_V1 dataset is available on request (see Contact).
+```bash
+pytest
+```
 
----
+The tests cover output shapes, the input-size rule, gradient flow, metric
+values, dataset items, and an end-to-end run from synthetic data through
+training and evaluation. They run on CPU.
 
 ## Citation
 
-If you use CASF or the sKwandaSCD\_V1 dataset, please cite:
+If you use TreeFormer, please cite the paper. A citation entry is in
+[`CITATION.cff`](CITATION.cff). The reference is:
 
-```bibtex
-@article{mwubahimana2026casf,
-  title   = {Breaking Temporal Symmetry in Semantic Change Detection:
-             Cross-Asymmetric Spatio-Temporal Representation Learning
-             Under Weak Supervision},
-  author  = {Mwubahimana, Boaz and Miao, Dingruibo and Yan, Jianguo and others},
-  journal = {Under Review},
-  year    = {2026}
-}
-```
-
-*This entry will be updated with journal and DOI details upon acceptance.*
-
----
-
-## Contact
-
-For questions, dataset access, or collaboration, contact **Boaz Mwubahimana** at [aiboaz1896@gmail.com](mailto:aiboaz1896@gmail.com).
-
----
+Mwubahimana, B. et al. TreeFormer: Cross-Structural Representation Learning for
+LiDAR-Supervised Canopy Height Estimation. *Journal of Remote Sensing* (under review).
 
 ## License
 
-Released for non-commercial and research purposes only. For commercial use, contact the corresponding authors.
-
----
-
-## Acknowledgement
-
-This work was supported by the Planetary Science Research Group at the State Key Laboratory of Information Engineering in Surveying, Mapping and Remote Sensing (LIESMARS), Wuhan University. The authors thank the National Land Authority of Rwanda (NLA), ESA, and USGS for satellite imagery and reference datasets, and the providers of the SECOND and LsSCD-Ex benchmarks.
+Released under the [MIT License](LICENSE).
