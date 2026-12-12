@@ -88,7 +88,7 @@
 Semantic change detection (SCD) from high-resolution imagery needs both the occurrence and the semantic direction of each land-cover transition. Many existing Siamese-based methods use shared or structurally symmetric feature pathways for the two epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule combines confidence thresholds with a normalised-entropy filter to reduce the influence of noisy pseudo-labels. On sKwandaSCD_V1, SECOND and LsSCD-Ex, the manuscript reports gains of up to 8.3 points in mIoU and 5.1 points in SeK over the evaluated methods.
 
 <p align="center">
-  <img src="docs/figures/graphical_abstract_breakingSymmetric_toAsymmetricV99.png" alt="Graphical abstract: symmetric versus cross-asymmetric SCD" width="90%">
+  <img src="docs/figures/![Uploading image.png…]()" alt="Graphical abstract: symmetric versus cross-asymmetric SCD" width="90%">
 </p>
 
 ### 🔑 Key Innovation
