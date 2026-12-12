@@ -1,4 +1,4 @@
-# 🌍 CASF<h3 align="center">CASF: Cross-Asymmetric State-Space Framework for Temporal Structural Representation Learning Under Weak Supervision</h3>
+# 🌍 CASF: Cross-Asymmetric State-Space Framework for Temporal Structural Representation Learning Under Weak Supervision</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
