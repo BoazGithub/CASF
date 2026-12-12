@@ -416,8 +416,8 @@ we thank all data providers
 
 ## 📞 Contact
 
-**📧 Corresponding Author:**
-- **Yan Jianguo**: [jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn)
+**📧 Author:**
+- **Boaz**: [m.boaz@whu.edu.cn](mailto:m.boaz@whu.edu.cn)
 
 ---
 
