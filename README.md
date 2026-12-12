@@ -1,6 +1,4 @@
-# 🌍 CASF
-
-<h3 align="center">CASF: Cross-Asymmetric State-Space Framework for Temporal Structural Representation Learning Under Weak Supervision</h3>
+# 🌍 CASF<h3 align="center">CASF: Cross-Asymmetric State-Space Framework for Temporal Structural Representation Learning Under Weak Supervision</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
@@ -84,10 +82,9 @@
 
 <br>
 
-Semantic change detection (SCD) from high-resolution imagery needs both the occurrence and the semantic direction of each land-cover transition. Many existing Siamese-based methods use shared or structurally symmetric feature pathways for the two epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule combines confidence thresholds with a normalised-entropy filter to reduce the influence of noisy pseudo-labels. On sKwandaSCD_V1, SECOND and LsSCD-Ex, the manuscript reports gains of up to 8.3 points in mIoU and 5.1 points in SeK over the evaluated methods.
-
+Semantic change detection (SCD) from high-resolution imagery needs both the occurrence and the semantic direction of each land-cover transition. Many existing Siamese-based methods use shared or structurally symmetric feature pathways for the two epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule combines confidence thresholds with a normalised-entropy filter to reduce the influence of noisy pseudo-labels.
 <p align="center">
-  <img src="docs/figures/![Uploading image.png…]()" alt="Graphical abstract: symmetric versus cross-asymmetric SCD" width="90%">
+  <img width="601" height="302" alt="image" src="https://github.com/user-attachments/assets/a58f3186-4977-40ad-a217-adf54772aedb" />()" alt="Graphical abstract: symmetric versus cross-asymmetric SCD" width="90%">
 </p>
 
 ### 🔑 Key Innovation
@@ -119,8 +116,6 @@ Semantic change detection (SCD) from high-resolution imagery needs both the occu
 </td>
 </tr>
 </table>
-
-*Figures are as reported in the manuscript. They have not yet been reproduced from this repository.*
 
 ### 🧭 Failure Modes Addressed
 
@@ -432,24 +427,6 @@ docs/figures/            figures used in this README
 tests/                   unit and smoke tests (CPU)
 train.py  test.py  inference.py  benchmark.py
 ```
-
----
-
-## 🔧 Implementation Notes
-
-These choices differ from, or extend, the manuscript:
-
-- **DbTSAM** attends over pooled patch tokens, not every pixel, because full attention is not practical at 256 px.
-- **CTFN** scans pooled patch tokens over the epoch axis.
-- **Augmentation.** The manuscript lists random horizontal and vertical flips, 90° rotations, random cropping and colour jittering. This implementation uses flips, 90° rotations and brightness jitter, without random cropping.
-- **Loss normalisation.** `L_temp` and `L_cons` use means rather than sums.
-- **Confidence weights** in `L_psu` are detached from the graph.
-- **Round schedule.** Refinement round `k` is assigned to the epoch slice `floor(K · epoch / (total_epochs − 1))`, so the final epoch reaches τ_min. The manuscript does not state this mapping.
-- **Early stopping** patience of 20 epochs is an implementation choice.
-- **Trusted samples** keep their labels and are excluded from pseudo-labelling.
-- **Statistics** are computed on the training split only.
-
----
 
 ## 📝 Citation
 
