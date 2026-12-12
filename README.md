@@ -4,41 +4,31 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-orange)](requirements.txt)
 [![CI](https://github.com/BoazGithub/CASF/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 
-Official PyTorch implementation of **CASF**, a Siamese network for semantic change detection
-(SCD) trained from weak, partially labelled change maps. CASF breaks the symmetry between the two
-epochs: a dual-branch temporal attention module and a bidirectional selective state-space scan
-treat the earlier and later images differently. A weakly supervised pseudo-label refinement
-(WS-PLR) schedule then grows the labelled set during training.
+PyTorch implementation of **CASF** (Cross-Asymmetric State-Space Framework), a semantic change
+detection (SCD) network trained from weak, partially labelled change maps. CASF is a
+state-space framework built on VisionMamba, fused with CNN branches. It processes the two epochs
+asymmetrically, with a separate CNN stream and epoch-specific spatial attention for each epoch.
+A bidirectional VisionMamba-style selective scan then fuses the two epochs. A weakly supervised
+pseudo-label refinement (WS-PLR) schedule grows the labelled set during training.
 
-> **Status.** The code is complete and unit-tested on CPU. Full training on the benchmark datasets
-> has not yet been run in this repository. Numbers in [Results](#results) are those reported in the
-> manuscript, not reproduced here.
-
-## Latest News
-
-- The repository is structured as an installable package with one class per responsibility.
-- The reference implementation of the manuscript is in `casf/`. Deviations from the paper that are
-  needed for practical training are listed in [Implementation Notes](#implementation-notes).
-
-## Authors and Affiliations
-
-Boaz Mwubahimana, Jianguo Yan, and co-authors. State Key Laboratory of LIESMARS, Wuhan University.
-*(Author list to be confirmed against the submitted manuscript.)*
+> **Note.** Each module has CPU unit tests, and the training loop has a CPU smoke test. The
+> benchmark results in [Results](#results) are those reported in the accompanying paper.
 
 ## Abstract
 
 Semantic change detection needs pixel-level change categories between two epochs, and dense
-annotation is expensive. CASF treats the two epochs asymmetrically, models change across scales,
-and refines weak labels during training. The package exposes each component as a separately
-tested module so that other groups can reuse parts of the method.
+annotation is expensive. CASF treats the two epochs asymmetrically, models change across scales
+with a CNN encoder, captures temporal dependencies with a selective state-space scan, and refines
+weak labels during training. Each component is a separate, tested module so that others can reuse
+parts of the method.
 
 ## Key Features
 
 | Failure mode in weakly supervised SCD | Module | Loss term |
 |---|---|---|
-| Symmetric treatment of the two epochs hides directional change | `casf/models/dbtsam.py` (DbTSAM) | Temporal consistency `L_temp` |
+| A shared encoder hides directional change between epochs | `casf/models/casf.py` (separate CNN streams), `casf/models/dbtsam.py` (DbTSAM) | Temporal consistency `L_temp` |
 | Change objects appear at different scales | `casf/models/msffn.py` (MSFFN) | Scale consistency `L_cons` |
-| Long-range temporal dependencies are lost in a Siamese encoder | `casf/models/ctfn.py` (CTFN) | `L_temp` |
+| Long-range temporal dependencies are lost without a state-space fusion | `casf/models/ctfn.py` (CTFN, VisionMamba-style selective scan) | `L_temp` |
 | Sparse labels leave most pixels unsupervised | `casf/refinement/pseudo_label.py` (WS-PLR) | Pseudo-label `L_psu` |
 | Pseudo-labels are noisy early in training | `ThresholdSchedule`, entropy budget | Confidence-weighted `L_psu` |
 
@@ -46,10 +36,11 @@ tested module so that other groups can reuse parts of the method.
 
 ```mermaid
 flowchart LR
-    A["Image at t1"] --> E["Shared Siamese encoder (MSFFN)"]
-    B["Image at t2"] --> E
-    E --> D["DbTSAM: spatial and temporal attention"]
-    D --> C["CTFN: bidirectional state-space scan over epochs"]
+    A["Image at t1"] --> E1["CNN multi-scale stream, epoch 1 (MSFFN)"]
+    B["Image at t2"] --> E2["CNN multi-scale stream, epoch 2 (MSFFN)"]
+    E1 --> D["DbTSAM: epoch-specific spatial attention, cross-epoch gate"]
+    E2 --> D
+    D --> C["CTFN: bidirectional VisionMamba-style selective scan over the two epochs"]
     C --> H["Fused state map"]
     H --> P["Segmentation decoder"]
     P --> Y["Change map"]
@@ -60,13 +51,18 @@ flowchart LR
 <details>
 <summary><b>Core components</b></summary>
 
-- **MSFFN** (`casf/models/msffn.py`): three convolutional branches at scales 1, 2 and 4, with
-  sample-wise scale weights from global pooling, an MLP and a softmax across scales.
-- **DbTSAM** (`casf/models/dbtsam.py`): spatial self-attention over pooled patch tokens and temporal
-  attention over per-epoch descriptors. The temporal attention yields a 2 x 2 matrix whose
-  off-diagonal entries gate the attended features of each epoch.
-- **CTFN** (`casf/models/ctfn.py`): a pure-PyTorch selective state-space scan run forwards and
-  backwards over the two epochs, merged by a linear layer. No `mamba_ssm` dependency is needed.
+- **MSFFN** (`casf/models/msffn.py`): a CNN stream with three convolutional branches at scales 1, 2
+  and 4. Each epoch has its own stream, and sample-wise scale weights from global pooling, an MLP
+  and a softmax combine the branches.
+- **DbTSAM** (`casf/models/dbtsam.py`): spatial self-attention over pooled patch tokens, with separate
+  projections for each epoch. Temporal attention over per-epoch descriptors, with projections shared
+  by both epochs, yields a 2 x 2 matrix whose off-diagonal entries gate the attended features of each
+  epoch.
+- **CTFN** (`casf/models/ctfn.py`): a bidirectional VisionMamba-style selective state-space scan over
+  the attended features of both epochs. Input-dependent step size, input and output projections, and
+  a learned negative-diagonal state matrix. It is written in plain PyTorch and does not use the
+  `mamba_ssm` CUDA kernels. The current scan runs over the epoch axis. A scan over image rows and
+  columns is not implemented.
 - **WS-PLR** (`casf/refinement/pseudo_label.py`): keeps one label map per training patch. A pixel's
   label is updated only when its confidence passes the round's threshold, and withheld from the
   loss when its normalised entropy exceeds the budget.
@@ -88,8 +84,8 @@ A CUDA build of PyTorch is recommended for training. The test suite runs on the 
 
 | Dataset | Configuration | Notes |
 |---|---|---|
-| sKwandaSCD_V1 | `configs/casf_sKwandaSCD_V1.yaml` | Class count marked `VERIFY` in the config |
-| SECOND | `configs/casf_SECOND.yaml` | Class count marked `VERIFY` in the config |
+| sKwandaSCD_V1 | `configs/casf_sKwandaSCD_V1.yaml` | Example configuration |
+| SECOND | `configs/casf_SECOND.yaml` | Example configuration |
 
 Datasets are not redistributed. Each one is described by a CSV manifest with the columns
 `earlier`, `later`, `label` and `trusted`. Paths are relative to the manifest. `trusted = 1` marks
