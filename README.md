@@ -356,7 +356,7 @@ Results as reported in the manuscript (mean ± standard deviation). **Bold** is 
 | **CASF (Ours)** | **84.8±5.2** | **93.4±0.4** | **30.1** | **81.9±1.1** | **92.3±0.1** | **27.2 / 26.4** | **84.9±2.1** | **93.6±0.3** | **31.7** |
 
 † lower bound.
-### <img width="605" height="317" alt="image" src="https://github.com/user-attachments/assets/75bd8410-429f-4176-af42-d2445e1c3b99" />
+### <img width="1205" height="417" alt="image" src="https://github.com/user-attachments/assets/75bd8410-429f-4176-af42-d2445e1c3b99" />
 ### 💡 Ablation Study
 
 The ablations reported in the manuscript's text are:
@@ -366,7 +366,7 @@ The ablations reported in the manuscript's text are:
 - **sKwandaSCD_V1 (F₁, progressive addition):** the base configuration reaches 75.4%, adding DbTSAM gives 77.9%, adding CTFN gives 82.4%, and adding WS-PLR gives 87.2%. The additions are sequential, so the increments are not independent effects.
 - **Pseudo-label refinement:** disabling WS-PLR lowers F₁ from 87.2% to 80.9%.
 
-### <img width="748" height="304" alt="image" src="https://github.com/user-attachments/assets/e4728a23-9850-4019-b791-123a7d1a56e8" />
+### <img width="1208" height="404" alt="image" src="https://github.com/user-attachments/assets/e4728a23-9850-4019-b791-123a7d1a56e8" />
 
 
 ---
