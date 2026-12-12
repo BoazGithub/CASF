@@ -31,7 +31,6 @@
 
 ```diff
 + 📝 2026: Manuscript in IEEE TGRS format
-+ 🧱 Repository restructured as an installable Python package
 ```
 
 ---
@@ -146,7 +145,7 @@ Semantic change detection (SCD) from high-resolution imagery needs both the occu
 ```mermaid
 graph TB
     A[Image at t1] --> B1[CNN multi-scale stream, epoch 1 - MSFFN]
-    A2[Image at t2] --> B2[CNN multi-scale stream, epoch 2 - MSFFN]
+    A2[Image at t2] --> B2[VMamba multi-scn, epoch 2 - MSFFN]
     B1 --> C[DbTSAM<br/>epoch-specific spatial attention]
     B2 --> C
     C --> D[Cross-epoch gate<br/>temporal attention]
