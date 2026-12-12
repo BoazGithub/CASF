@@ -123,7 +123,7 @@ Semantic change detection (SCD) from high-resolution imagery needs both the occu
 ## 🏗️ Architecture
 
 <div align="center">
-<img width="749" height="276" alt="image" src="https://github.com/user-attachments/assets/a73c4470-bb8b-4cb6-bc50-a3dc6e20b9c8" />
+<img width="1029" height="276" alt="image" src="https://github.com/user-attachments/assets/a73c4470-bb8b-4cb6-bc50-a3dc6e20b9c8" />
 
 <img src="docs/figures/CASF_framework_figure.png">
 
