@@ -30,11 +30,8 @@
 ```diff
 + 📝 2026: Manuscript at IEEE TGRS
 ```
-
 ---
-
 ## 👥 Authors
-
 <table>
 <tr>
 <td align="center"><strong>Authors</strong></td>
@@ -52,7 +49,6 @@
 **Remy Dukundane**⁶  
 **Xiao Huang**⁷  
 **Ruisheng Wang**⁸ · Senior Member, IEEE
-
 </td>
 </tr>
 </table>
@@ -69,11 +65,9 @@
 8. **School of Architecture and Urban Planning**, Shenzhen University, Shenzhen, China
 
 📧 **Corresponding Author**: Yan Jianguo ([jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn))
-
 ---
 
 ## 📖 Abstract
-
 <div align="center">
 <img src="https://img.shields.io/badge/Problem-Symmetric%20Encoding-red?style=flat-square" alt="Problem">
 <img src="https://img.shields.io/badge/Solution-Asymmetric%20State--Space%20Fusion-green?style=flat-square" alt="Solution">
@@ -81,7 +75,6 @@
 </div>
 
 <br>
-
 Semantic change detection (SCD) from high-resolution imagery needs both the occurrence and the semantic direction of each land-cover transition. Many existing Siamese-based methods use shared or structurally symmetric feature pathways for the two epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule combines confidence thresholds with a normalised-entropy filter to reduce the influence of noisy pseudo-labels.
 <p align="center">
   <img width="601" height="302" alt="image" src="https://github.com/user-attachments/assets/a58f3186-4977-40ad-a217-adf54772aedb" />()" alt="Graphical abstract: symmetric versus cross-asymmetric SCD" width="90%">
@@ -133,7 +126,7 @@ Semantic change detection (SCD) from high-resolution imagery needs both the occu
 
 <div align="center">
 
-<img src="docs/figures/CASF_framework_figure.png" alt="CASF framework" width="95%">
+<img src="docs/figures/CASF_framework_figure.png">
 
 ### Network Overview
 
