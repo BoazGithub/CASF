@@ -358,32 +358,8 @@ Results as reported in the manuscript (mean ± standard deviation). **Bold** is 
 † lower bound.
 
 <p align="center">
-  <img src="docs/figures/Three_Panel_Geographic_IoU_HeatmapsF1.png" alt="Geographic mIoU heatmaps" width="95%">
+  <img src="docs/figures/75bd8410-429f-4176-af42-d2445e1c3b99" alt="Geographic mIoU heatmaps" width="95%">
 </p>
-
-### 🔍 Qualitative Comparison
-
-<p align="center">
-  <img src="docs/figures/CSTLF_SoA_predictions.png" alt="Qualitative comparison with baseline methods" width="95%">
-</p>
-
-### 🔄 Per-Change-Type F₁ on sKwandaSCD_V1
-
-| Change type | M₁ | M₂ | M₃ | M₄ | M₅ (CASF) | Δ (pp) | Tc | Pfa (%) |
-|---|---|---|---|---|---|---|---|---|
-| Urban Dev. | 78.3 | 82.7 | 85.9 | 87.2 | **91.2** | 4.0 | 0.89 | 3.2 |
-| Deforestation | 76.8 | 81.4 | 84.6 | 86.1 | **89.7** | 3.6 | 0.92 | 4.1 |
-| Water Body | 82.1 | 85.9 | 88.3 | 89.1 | **92.4** | 3.3 | 0.94 | 2.7 |
-| Agric. Trans. | 65.2 | 69.8 | 72.1 | 74.6 | **78.4** | 3.8 | 0.86 | 5.8 |
-| Grassland | 62.7 | 67.3 | 70.8 | 73.2 | **76.8** | 3.6 | 0.83 | 6.2 |
-| Infrastructure | 79.6 | 83.2 | 86.7 | 88.0 | **90.8** | 2.8 | 0.91 | 3.5 |
-| Seasonal | 71.4 | 75.8 | 79.2 | 80.7 | **84.1** | 3.4 | 0.88 | 4.6 |
-| Disaster | 68.9 | 73.5 | 76.8 | 78.3 | **82.6** | 4.3 | 0.85 | 5.1 |
-| **Macro Avg** | 73.1 | 77.5 | 80.5 | 82.2 | **85.8** | 3.6 | 0.89 | 4.4 |
-| **Weighted Avg** | 74.8 | 79.1 | 82.3 | 84.0 | **87.2** | 3.2 | 0.90 | 3.9 |
-
-M₁: HRSCD-S1; M₂: ChangeMamba; M₃: BiSRNet; M₄: SCanNet; M₅: CASF (Ours). Δ is the gain over M₄.
-
 ### 💡 Ablation Study
 
 The ablations reported in the manuscript's text are:
@@ -438,7 +414,7 @@ If you find this work useful, please cite the manuscript:
 
 ## 🙏 Acknowledgments
 
-*(To be completed with the funding statements from the manuscript.)*
+we thank all data providers
 
 ---
 
