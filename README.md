@@ -1,6 +1,6 @@
 # 🌍 CASF
 
-<h3 align="center">Cross-Asymmetric State-Space Framework for Weakly Supervised Semantic Change Detection</h3>
+<h3 align="center">CASF: Cross-Asymmetric State-Space Framework for Temporal Structural Representation Learning Under Weak Supervision</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
@@ -46,15 +46,15 @@
 <td>
 
 **Boaz Mwubahimana**¹ · Graduate Student Member, IEEE  
-**Dingruibo Miao**¹ · *Corresponding Author*  
 **Yan Jianguo**¹ ² · *Corresponding Author*  
+**Dingruibo Miao**¹  
 **Yumin Tan**³  
-**Le Ma**¹  
+**Le Ma**¹ · Member, IEEE  
 **Swalpa Kumar Roy**⁴ · Senior Member, IEEE  
 **Ange Felix Nsanziyera**⁵  
 **Remy Dukundane**⁶  
 **Xiao Huang**⁷  
-**Ruisheng Wang**⁸
+**Ruisheng Wang**⁸ · Senior Member, IEEE
 
 </td>
 </tr>
@@ -71,9 +71,7 @@
 7. **Department of Environmental Sciences**, Emory University, Atlanta, USA
 8. **School of Architecture and Urban Planning**, Shenzhen University, Shenzhen, China
 
-📧 **Corresponding Authors**:
-- Dingruibo Miao ([miaodrb@whu.edu.cn](mailto:miaodrb@whu.edu.cn))
-- Yan Jianguo ([jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn))
+📧 **Corresponding Author**: Yan Jianguo ([jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn))
 
 ---
 
@@ -87,7 +85,7 @@
 
 <br>
 
-Semantic change detection (SCD) from high-resolution imagery needs both the location and the category of each land-cover transition. Most existing methods apply the same encoder to both epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule uses confidence thresholds and an entropy gate to reduce the influence of noisy labels.
+Semantic change detection (SCD) from high-resolution imagery needs both the occurrence and the semantic direction of each land-cover transition. Many existing Siamese-based methods use shared or structurally symmetric feature pathways for the two epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule combines confidence thresholds with a normalised-entropy filter to reduce the influence of noisy pseudo-labels. On sKwandaSCD_V1, SECOND and LsSCD-Ex, the manuscript reports gains of up to 8.3 points in mIoU and 5.1 points in SeK over the evaluated methods.
 
 <p align="center">
   <img src="docs/figures/graphical_abstract_breakingSymmetric_toAsymmetricV99.png" alt="Graphical abstract: symmetric versus cross-asymmetric SCD" width="90%">
@@ -97,7 +95,7 @@ Semantic change detection (SCD) from high-resolution imagery needs both the loca
 
 - **Cross-Asymmetric Encoding**: separate CNN streams and epoch-specific spatial attention for the two acquisition dates
 - **State-Space Fusion**: a bidirectional VisionMamba-style selective scan over the two epochs, fused with CNN branches
-- **Weakly Supervised Refinement**: confidence-scheduled pseudo-labels with an entropy gate
+- **Weakly Supervised Refinement**: confidence-scheduled pseudo-labels with a normalised-entropy gate
 
 ---
 
@@ -169,7 +167,7 @@ graph TB
 <details>
 <summary><b>1️⃣ MSFFN: Multi-Scale CNN Streams</b> (Click to expand)</summary>
 
-One CNN stream per epoch, with three convolutional branches at scales 1, 2 and 4. Sample-wise scale weights come from global pooling, an MLP and a softmax across scales. The two streams do not share weights.
+One CNN stream per epoch, with three convolutional branches at full, half and quarter resolution. Sample-wise scale weights come from global average pooling, an MLP and a softmax across scales. The two streams do not share weights.
 
 <p align="center"><img src="docs/figures/Fig_MSFFN.png" alt="MSFFN" width="80%"></p>
 
@@ -178,7 +176,7 @@ One CNN stream per epoch, with three convolutional branches at scales 1, 2 and 4
 <details>
 <summary><b>2️⃣ DbTSAM: Dual-Branch Temporal-Spatial Attention</b> (Click to expand)</summary>
 
-Spatial self-attention over pooled patch tokens, with separate projections for each epoch. Temporal attention over the two epochs' global descriptors, with projections shared by both epochs, produces a 2 × 2 matrix. Its off-diagonal entries gate each epoch's attended features.
+Spatial self-attention over the tokens of each epoch, with separate projections for each epoch. Temporal attention over the two epochs' global descriptors, with projections shared by both epochs, produces a 2 × 2 matrix. Its off-diagonal entries gate each epoch's attended features.
 
 <p align="center"><img src="docs/figures/Fig_DbTSAM.png" alt="DbTSAM" width="80%"></p>
 
@@ -187,7 +185,7 @@ Spatial self-attention over pooled patch tokens, with separate projections for e
 <details>
 <summary><b>3️⃣ CTFN: VisionMamba-Style Selective Scan</b> (Click to expand)</summary>
 
-A bidirectional selective state-space scan over the attended features of both epochs. Input-dependent step size, input and output projections, and a learned negative-diagonal state matrix. It is written in plain PyTorch and does not use the `mamba_ssm` CUDA kernels. The current scan runs over the epoch axis; a scan over image rows and columns is not yet implemented.
+A bidirectional selective state-space scan over the attended features of both epochs, merged by a linear projection. Input-dependent step size, input and output projections, and a learned negative-diagonal state matrix. It is written in plain PyTorch and does not use the `mamba_ssm` CUDA kernels. The current scan runs over the epoch axis; a scan over image rows and columns is not yet implemented.
 
 <p align="center"><img src="docs/figures/CASF_CTFN.png" alt="CTFN" width="80%"></p>
 
@@ -196,7 +194,7 @@ A bidirectional selective state-space scan over the attended features of both ep
 <details>
 <summary><b>4️⃣ WS-PLR: Weakly Supervised Pseudo-Label Refinement</b> (Click to expand)</summary>
 
-A pixel's pseudo-label is updated only when its confidence passes a threshold that decays over refinement rounds (τ₀ = 0.95 to τ_min = 0.50). Pixels whose normalised entropy exceeds 0.30 are withheld from the pseudo-label loss.
+A pixel's pseudo-label is updated only when its confidence passes a threshold that decays over refinement iterations, from τ₀ = 0.95 to τ_min = 0.50 with K = 10 and β = 0.95. Pixels whose normalised entropy exceeds γ = 0.30 are withheld from the pseudo-label loss.
 
 <p align="center"><img src="docs/figures/Fig_WSPLR.png" alt="WS-PLR" width="80%"></p>
 
@@ -213,9 +211,11 @@ A pixel's pseudo-label is updated only when its confidence passes a threshold th
 #### 🌾 sKwandaSCD_V1
 **Rwanda**
 
-- 📍 Location: Rwanda
+- 📍 Location: three metropolitan areas in Rwanda
+- 🛰️ Sensor: Google Earth
 - 🔁 Epochs: 2020 (T1) and 2024 (T2)
-- 🏷️ Classes: non-change plus eight change categories
+- 📏 Resolution: 1.07 m
+- 🏷️ Classes: eight semantic change categories
 
 </td>
 <td width="33%" align="center">
@@ -226,7 +226,7 @@ A pixel's pseudo-label is updated only when its confidence passes a threshold th
 - 📍 Location: multiple Chinese cities
 - 🖼️ Pairs: 2,968 bi-temporal pairs of 512 × 512 patches
 - 📏 Resolution: 0.3–0.5 m
-- 🏷️ Classes: six semantic categories plus non-change
+- 🏷️ Classes: six semantic categories
 
 </td>
 <td width="33%" align="center">
@@ -239,6 +239,7 @@ A pixel's pseudo-label is updated only when its confidence passes a threshold th
 - 🖼️ Pairs: 100 bi-temporal pairs of 2048 × 2048 pixels
 - 📏 Resolution: 0.6 m
 - 📐 Area: about 471 km²
+- 📅 Acquisitions: September 2013 and August 2015
 
 </td>
 </tr>
@@ -286,6 +287,8 @@ scikit-learn, opencv-python-headless
 </td>
 </tr>
 </table>
+
+The manuscript reports experiments with Python 3.11, PyTorch 2.6, CUDA 12.4 and cuDNN 9, using FP16 mixed precision on an NVIDIA RTX 6000 Ada GPU.
 
 ### ⚙️ Installation
 
@@ -397,17 +400,15 @@ M₁: HRSCD-S1; M₂: ChangeMamba; M₃: BiSRNet; M₄: SCanNet; M₅: CASF (Our
 
 ### 💡 Ablation Study
 
-Removing the asymmetric encoding reduces mIoU by 5.0 points on sKwandaSCD_V1 and by 4.2 points on SECOND, as reported in the manuscript.
+The ablations reported in the manuscript's text are:
+
+- **sKwandaSCD_V1 (mIoU):** removing DbTSAM from the full model lowers mIoU from 84.8% to 81.2%, and removing MSFFN from that reduced model lowers it to 79.8%.
+- **SECOND (mIoU):** removing MSFFN lowers mIoU by 5.0 points, and removing DbTSAM lowers it by 4.2 points.
+- **sKwandaSCD_V1 (F₁, progressive addition):** the base configuration reaches 75.4%, adding DbTSAM gives 77.9%, adding CTFN gives 82.4%, and adding WS-PLR gives 87.2%. The additions are sequential, so the increments are not independent effects.
+- **Pseudo-label refinement:** disabling WS-PLR lowers F₁ from 87.2% to 80.9%.
 
 <p align="center">
-  <img src="docs/figures/CASF_fig10_ablation_final.png" alt="Ablation study" width="95%">
-</p>
-
-### ⚡ Computational Efficiency
-
-<p align="center">
-  <img src="docs/figures/efficient_trade_offFigure_9.png" alt="Accuracy and efficiency trade-off" width="70%">
-  <img src="docs/figures/models_complexity_Figure_3.png" alt="Model complexity" width="70%">
+  <img src="docs/figures/CASF_fig10_ablation_final.png" alt="Module-level feature responses and single-module removal" width="95%">
 </p>
 
 ---
@@ -441,11 +442,11 @@ These choices differ from, or extend, the manuscript:
 
 - **DbTSAM** attends over pooled patch tokens, not every pixel, because full attention is not practical at 256 px.
 - **CTFN** scans pooled patch tokens over the epoch axis.
-- **Loss normalisation:** `L_temp` and `L_cons` use means rather than sums.
+- **Augmentation.** The manuscript lists random horizontal and vertical flips, 90° rotations, random cropping and colour jittering. This implementation uses flips, 90° rotations and brightness jitter, without random cropping.
+- **Loss normalisation.** `L_temp` and `L_cons` use means rather than sums.
 - **Confidence weights** in `L_psu` are detached from the graph.
-- **Round schedule:** refinement round `k` is assigned to the epoch slice `floor(K · epoch / (total_epochs − 1))`, so the final epoch reaches τ_min. The manuscript does not state this mapping.
+- **Round schedule.** Refinement round `k` is assigned to the epoch slice `floor(K · epoch / (total_epochs − 1))`, so the final epoch reaches τ_min. The manuscript does not state this mapping.
 - **Early stopping** patience of 20 epochs is an implementation choice.
-- **Augmentation** is applied to both epochs consistently. The augmentation is inverted before pseudo-labels are stored.
 - **Trusted samples** keep their labels and are excluded from pseudo-labelling.
 - **Statistics** are computed on the training split only.
 
@@ -457,9 +458,9 @@ If you find this work useful, please cite the manuscript:
 
 ```bibtex
 @article{mwubahimana_casf,
-  author={Mwubahimana, Boaz and Miao, Dingruibo and Jianguo, Yan and Tan, Yumin and Ma, Le and Roy, Swalpa Kumar and Nsanziyera, Ange Felix and Dukundane, Remy and Huang, Xiao and Wang, Ruisheng},
+  author={Mwubahimana, Boaz and Jianguo, Yan and Miao, Dingruibo and Tan, Yumin and Ma, Le and Roy, Swalpa Kumar and Nsanziyera, Ange Felix and Dukundane, Remy and Huang, Xiao and Wang, Ruisheng},
   journal={IEEE Transactions on Geoscience and Remote Sensing},
-  title={Breaking Temporal Symmetry in Semantic Change Detection: Cross-Asymmetric Spatio-Temporal Structural Representation Learning Under Weak Supervision},
+  title={CASF: Cross-Asymmetric State-Space Framework for Temporal Structural Representation Learning Under Weak Supervision},
   year={2026},
   note={Manuscript under review}
 }
@@ -475,12 +476,8 @@ If you find this work useful, please cite the manuscript:
 
 ## 📞 Contact
 
-**📧 Corresponding Authors:**
-- **Dingruibo Miao**: [miaodrb@whu.edu.cn](mailto:miaodrb@whu.edu.cn)
+**📧 Corresponding Author:**
 - **Yan Jianguo**: [jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn)
-
-**📧 Lead Author:**
-- **Boaz Mwubahimana**: *(contact address to be added)*
 
 ---
 
