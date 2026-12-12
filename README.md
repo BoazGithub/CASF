@@ -77,7 +77,7 @@
 <br>
 Semantic change detection (SCD) from high-resolution imagery needs both the occurrence and the semantic direction of each land-cover transition. Many existing Siamese-based methods use shared or structurally symmetric feature pathways for the two epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule combines confidence thresholds with a normalised-entropy filter to reduce the influence of noisy pseudo-labels.
 
- ### <img width="601" height="302" alt="image" src="https://github.com/user-attachments/assets/a58f3186-4977-40ad-a217-adf54772aedb" />
+ ### <img width="1201" height="402" alt="image" src="https://github.com/user-attachments/assets/a58f3186-4977-40ad-a217-adf54772aedb" />
 ### 🔑 Key Innovation
 
 - **Cross-Asymmetric Encoding**: separate CNN streams and epoch-specific spatial attention for the two acquisition dates
@@ -123,7 +123,7 @@ Semantic change detection (SCD) from high-resolution imagery needs both the occu
 ## 🏗️ Architecture
 
 <div align="center">
-<img width="1029" height="276" alt="image" src="https://github.com/user-attachments/assets/a73c4470-bb8b-4cb6-bc50-a3dc6e20b9c8" />
+<img width="1029" height="576" alt="image" src="https://github.com/user-attachments/assets/a73c4470-bb8b-4cb6-bc50-a3dc6e20b9c8" />
 
 <img src="docs/figures/CASF_framework_figure.png">
 
