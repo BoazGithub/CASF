@@ -1,123 +1,340 @@
-# CASF: Cross-Asymmetric State-Space Framework for Weakly Supervised Semantic Change Detection
+# 🌍 CASF
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-orange)](requirements.txt)
-[![CI](https://github.com/BoazGithub/CASF/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+<h3 align="center">Cross-Asymmetric State-Space Framework for Weakly Supervised Semantic Change Detection</h3>
 
-PyTorch implementation of **CASF** (Cross-Asymmetric State-Space Framework), a semantic change
-detection (SCD) network trained from weak, partially labelled change maps. CASF is a
-state-space framework built on VisionMamba, fused with CNN branches. It processes the two epochs
-asymmetrically, with a separate CNN stream and epoch-specific spatial attention for each epoch.
-A bidirectional VisionMamba-style selective scan then fuses the two epochs. A weakly supervised
-pseudo-label refinement (WS-PLR) schedule grows the labelled set during training.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/PyTorch-2.2+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyTorch 2.2+">
+  <img src="https://img.shields.io/badge/License-To%20be%20decided-lightgrey?style=for-the-badge" alt="License">
+</p>
 
-> **Note.** Each module has CPU unit tests, and the training loop has a CPU smoke test. The
-> benchmark results in [Results](#results) are those reported in the accompanying paper.
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-Manuscript-blue?style=for-the-badge" alt="Status">
+  <img src="https://img.shields.io/badge/IEEE%20TGRS-Submitted-blue?style=for-the-badge" alt="IEEE TGRS">
+  <img src="https://img.shields.io/badge/sKwandaSCD__V1%20mIoU-84.8%25-orange?style=for-the-badge" alt="sKwandaSCD_V1 mIoU">
+  <img src="https://img.shields.io/badge/LsSCD--Ex%20mIoU-84.9%25-red?style=for-the-badge" alt="LsSCD-Ex mIoU">
+</p>
 
-## Abstract
+<p align="center">
+  <a href="#-key-features">Key Features</a> •
+  <a href="#-architecture">Architecture</a> •
+  <a href="#-datasets">Datasets</a> •
+  <a href="#-getting-started">Getting Started</a> •
+  <a href="#-results">Results</a> •
+  <a href="#-citation">Citation</a> •
+  <a href="#-contact">Contact</a>
+</p>
 
-Semantic change detection needs pixel-level change categories between two epochs, and dense
-annotation is expensive. CASF treats the two epochs asymmetrically, models change across scales
-with a CNN encoder, captures temporal dependencies with a selective state-space scan, and refines
-weak labels during training. Each component is a separate, tested module so that others can reuse
-parts of the method.
+---
 
-## Key Features
+## 📢 Latest News
 
-| Failure mode in weakly supervised SCD | Module | Loss term |
-|---|---|---|
-| A shared encoder hides directional change between epochs | `casf/models/casf.py` (separate CNN streams), `casf/models/dbtsam.py` (DbTSAM) | Temporal consistency `L_temp` |
-| Change objects appear at different scales | `casf/models/msffn.py` (MSFFN) | Scale consistency `L_cons` |
-| Long-range temporal dependencies are lost without a state-space fusion | `casf/models/ctfn.py` (CTFN, VisionMamba-style selective scan) | `L_temp` |
-| Sparse labels leave most pixels unsupervised | `casf/refinement/pseudo_label.py` (WS-PLR) | Pseudo-label `L_psu` |
-| Pseudo-labels are noisy early in training | `ThresholdSchedule`, entropy budget | Confidence-weighted `L_psu` |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    A["Image at t1"] --> E1["CNN multi-scale stream, epoch 1 (MSFFN)"]
-    B["Image at t2"] --> E2["CNN multi-scale stream, epoch 2 (MSFFN)"]
-    E1 --> D["DbTSAM: epoch-specific spatial attention, cross-epoch gate"]
-    E2 --> D
-    D --> C["CTFN: bidirectional VisionMamba-style selective scan over the two epochs"]
-    C --> H["Fused state map"]
-    H --> P["Segmentation decoder"]
-    P --> Y["Change map"]
-    Y -. "confidence and entropy" .-> R["WS-PLR refinement buffer"]
-    R -. "pseudo-labels" .-> L["Training loss"]
+```diff
++ 📝 2026: Manuscript in IEEE TGRS format
++ 🧱 Repository restructured as an installable Python package
 ```
 
-<details>
-<summary><b>Core components</b></summary>
+---
 
-- **MSFFN** (`casf/models/msffn.py`): a CNN stream with three convolutional branches at scales 1, 2
-  and 4. Each epoch has its own stream, and sample-wise scale weights from global pooling, an MLP
-  and a softmax combine the branches.
-- **DbTSAM** (`casf/models/dbtsam.py`): spatial self-attention over pooled patch tokens, with separate
-  projections for each epoch. Temporal attention over per-epoch descriptors, with projections shared
-  by both epochs, yields a 2 x 2 matrix whose off-diagonal entries gate the attended features of each
-  epoch.
-- **CTFN** (`casf/models/ctfn.py`): a bidirectional VisionMamba-style selective state-space scan over
-  the attended features of both epochs. Input-dependent step size, input and output projections, and
-  a learned negative-diagonal state matrix. It is written in plain PyTorch and does not use the
-  `mamba_ssm` CUDA kernels. The current scan runs over the epoch axis. A scan over image rows and
-  columns is not implemented.
-- **WS-PLR** (`casf/refinement/pseudo_label.py`): keeps one label map per training patch. A pixel's
-  label is updated only when its confidence passes the round's threshold, and withheld from the
-  loss when its normalised entropy exceeds the budget.
+## 👥 Authors
+
+<table>
+<tr>
+<td align="center"><strong>Authors</strong></td>
+</tr>
+<tr>
+<td>
+
+**Boaz Mwubahimana**¹ · Graduate Student Member, IEEE  
+**Dingruibo Miao**¹ · *Corresponding Author*  
+**Yan Jianguo**¹ ² · *Corresponding Author*  
+**Yumin Tan**³  
+**Le Ma**¹  
+**Swalpa Kumar Roy**⁴ · Senior Member, IEEE  
+**Ange Felix Nsanziyera**⁵  
+**Remy Dukundane**⁶  
+**Xiao Huang**⁷  
+**Ruisheng Wang**⁸
+
+</td>
+</tr>
+</table>
+
+### 🏛️ Affiliations
+
+1. **State Key Laboratory of Information Engineering in Surveying, Mapping and Remote Sensing (LIESMARS)**, Wuhan University, Wuhan, China
+2. **Xinjiang Astronomical Observatory**, Chinese Academy of Sciences, Urumqi, China
+3. **Hangzhou International Innovation Institute**, Beihang University, Hangzhou, China
+4. **Department of Computer Science and Engineering**, Tezpur University, Assam, India
+5. **Institute of Applied Sciences Ines Ruhengeri**, Ruhengeri, Rwanda
+6. **College of Engineering**, Carnegie Mellon University Africa, Kigali, Rwanda
+7. **Department of Environmental Sciences**, Emory University, Atlanta, USA
+8. **School of Architecture and Urban Planning**, Shenzhen University, Shenzhen, China
+
+📧 **Corresponding Authors**:
+- Dingruibo Miao ([miaodrb@whu.edu.cn](mailto:miaodrb@whu.edu.cn))
+- Yan Jianguo ([jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn))
+
+---
+
+## 📖 Abstract
+
+<div align="center">
+<img src="https://img.shields.io/badge/Problem-Symmetric%20Encoding-red?style=flat-square" alt="Problem">
+<img src="https://img.shields.io/badge/Solution-Asymmetric%20State--Space%20Fusion-green?style=flat-square" alt="Solution">
+<img src="https://img.shields.io/badge/Application-Semantic%20Change%20Detection-blue?style=flat-square" alt="Application">
+</div>
+
+<br>
+
+Semantic change detection (SCD) from high-resolution imagery needs both the location and the category of each land-cover transition. Most existing methods apply the same encoder to both epochs. **CASF** instead processes the two epochs asymmetrically: each epoch has its own CNN multi-scale stream and epoch-specific spatial attention, and a **bidirectional VisionMamba-style selective scan** fuses the two epochs with the CNN features. A weakly supervised pseudo-label refinement (WS-PLR) schedule uses confidence thresholds and an entropy gate to reduce the influence of noisy labels.
+
+<p align="center">
+  <img src="docs/figures/graphical_abstract_breakingSymmetric_toAsymmetricV99.png" alt="Graphical abstract: symmetric versus cross-asymmetric SCD" width="90%">
+</p>
+
+### 🔑 Key Innovation
+
+- **Cross-Asymmetric Encoding**: separate CNN streams and epoch-specific spatial attention for the two acquisition dates
+- **State-Space Fusion**: a bidirectional VisionMamba-style selective scan over the two epochs, fused with CNN branches
+- **Weakly Supervised Refinement**: confidence-scheduled pseudo-labels with an entropy gate
+
+---
+
+## 🎯 Key Features
+
+<table>
+<tr>
+<td width="33%" align="center">
+<img src="https://img.shields.io/badge/mIoU-84.8%25-success?style=for-the-badge" alt="mIoU"><br>
+<strong>sKwandaSCD_V1</strong><br>
+<sub>OA 93.4% · SeK 30.1</sub>
+</td>
+<td width="33%" align="center">
+<img src="https://img.shields.io/badge/mIoU-81.9%25-important?style=for-the-badge" alt="mIoU"><br>
+<strong>SECOND</strong><br>
+<sub>OA 92.3% · SeK 27.2</sub>
+</td>
+<td width="33%" align="center">
+<img src="https://img.shields.io/badge/mIoU-84.9%25-informational?style=for-the-badge" alt="mIoU"><br>
+<strong>LsSCD-Ex</strong><br>
+<sub>OA 93.6% · SeK 31.7</sub>
+</td>
+</tr>
+</table>
+
+*Figures are as reported in the manuscript. They have not yet been reproduced from this repository.*
+
+### 🧭 Failure Modes Addressed
+
+| Failure mode | Module | Loss term |
+|---|---|---|
+| Shared encoding hides epoch-specific semantics | Separate CNN streams (`casf/models/casf.py`) | Temporal consistency `L_temp` |
+| Changes appear at different scales | MSFFN (`casf/models/msffn.py`) | Scale consistency `L_cons` |
+| Directional change is not gated | DbTSAM (`casf/models/dbtsam.py`) | `L_temp` |
+| Long-range temporal dependence | CTFN, VisionMamba-style scan (`casf/models/ctfn.py`) | `L_temp` |
+| Pseudo-labels are noisy | WS-PLR (`casf/refinement/pseudo_label.py`) | Pseudo-label `L_psu` |
+
+---
+
+## 🏗️ Architecture
+
+<div align="center">
+
+<img src="docs/figures/CASF_framework_figure.png" alt="CASF framework" width="95%">
+
+### Network Overview
+
+```mermaid
+graph TB
+    A[Image at t1] --> B1[CNN multi-scale stream, epoch 1 - MSFFN]
+    A2[Image at t2] --> B2[CNN multi-scale stream, epoch 2 - MSFFN]
+    B1 --> C[DbTSAM<br/>epoch-specific spatial attention]
+    B2 --> C
+    C --> D[Cross-epoch gate<br/>temporal attention]
+    D --> E[CTFN<br/>bidirectional VisionMamba-style scan]
+    E --> F[CNN decoder]
+    F --> G[Change map]
+    G -.-> H[WS-PLR<br/>confidence and entropy filter]
+    H -.-> I[Training loss]
+
+    style E fill:#99ccff
+    style H fill:#ffcc99
+```
+
+</div>
+
+### 🧩 Core Components
+
+<details>
+<summary><b>1️⃣ MSFFN: Multi-Scale CNN Streams</b> (Click to expand)</summary>
+
+One CNN stream per epoch, with three convolutional branches at scales 1, 2 and 4. Sample-wise scale weights come from global pooling, an MLP and a softmax across scales. The two streams do not share weights.
+
+<p align="center"><img src="docs/figures/Fig_MSFFN.png" alt="MSFFN" width="80%"></p>
 
 </details>
 
-## Installation
+<details>
+<summary><b>2️⃣ DbTSAM: Dual-Branch Temporal-Spatial Attention</b> (Click to expand)</summary>
+
+Spatial self-attention over pooled patch tokens, with separate projections for each epoch. Temporal attention over the two epochs' global descriptors, with projections shared by both epochs, produces a 2 × 2 matrix. Its off-diagonal entries gate each epoch's attended features.
+
+<p align="center"><img src="docs/figures/Fig_DbTSAM.png" alt="DbTSAM" width="80%"></p>
+
+</details>
+
+<details>
+<summary><b>3️⃣ CTFN: VisionMamba-Style Selective Scan</b> (Click to expand)</summary>
+
+A bidirectional selective state-space scan over the attended features of both epochs. Input-dependent step size, input and output projections, and a learned negative-diagonal state matrix. It is written in plain PyTorch and does not use the `mamba_ssm` CUDA kernels. The current scan runs over the epoch axis; a scan over image rows and columns is not yet implemented.
+
+<p align="center"><img src="docs/figures/CASF_CTFN.png" alt="CTFN" width="80%"></p>
+
+</details>
+
+<details>
+<summary><b>4️⃣ WS-PLR: Weakly Supervised Pseudo-Label Refinement</b> (Click to expand)</summary>
+
+A pixel's pseudo-label is updated only when its confidence passes a threshold that decays over refinement rounds (τ₀ = 0.95 to τ_min = 0.50). Pixels whose normalised entropy exceeds 0.30 are withheld from the pseudo-label loss.
+
+<p align="center"><img src="docs/figures/Fig_WSPLR.png" alt="WS-PLR" width="80%"></p>
+
+</details>
+
+---
+
+## 📊 Datasets
+
+<table>
+<tr>
+<td width="33%" align="center">
+
+#### 🌾 sKwandaSCD_V1
+**Rwanda**
+
+- 📍 Location: Rwanda
+- 🔁 Epochs: 2020 (T1) and 2024 (T2)
+- 🏷️ Classes: non-change plus eight change categories
+
+</td>
+<td width="33%" align="center">
+
+#### 🏙️ SECOND
+**Chinese cities**
+
+- 📍 Location: multiple Chinese cities
+- 🖼️ Pairs: 2,968 bi-temporal pairs of 512 × 512 patches
+- 📏 Resolution: 0.3–0.5 m
+- 🏷️ Classes: six semantic categories plus non-change
+
+</td>
+<td width="33%" align="center">
+
+#### 🏘️ LsSCD-Ex
+**Nanjing**
+
+- 📍 Location: Nanjing, China
+- 🛰️ Sensor: Google Earth
+- 🖼️ Pairs: 100 bi-temporal pairs of 2048 × 2048 pixels
+- 📏 Resolution: 0.6 m
+- 📐 Area: about 471 km²
+
+</td>
+</tr>
+</table>
+
+The datasets are not redistributed in this repository. Each dataset is described by a CSV manifest with the columns `earlier`, `later`, `label` and `trusted`. Paths are relative to the manifest.
+
+### 📁 Manifest Example
+
+```csv
+earlier,later,label,trusted
+scenes/a_t1.npy,scenes/a_t2.npy,scenes/a_label.npy,1
+scenes/b_t1.npy,scenes/b_t2.npy,scenes/b_label.npy,0
+```
+
+`trusted = 1` marks ground-truth labels, and `trusted = 0` marks weak labels.
+
+---
+
+## 🚀 Getting Started
+
+### 📋 Requirements
+
+<table>
+<tr>
+<td>
+
+**Core Dependencies**
+```
+Python >= 3.10
+PyTorch >= 2.2
+numpy >= 1.24
+```
+
+</td>
+<td>
+
+**Additional Packages**
+```
+pyyaml >= 6.0
+pillow, tifffile, pandas
+scikit-learn, opencv-python-headless
+```
+
+</td>
+</tr>
+</table>
+
+### ⚙️ Installation
 
 ```bash
+# 1️⃣ Clone the repository
 git clone https://github.com/BoazGithub/CASF.git
 cd CASF
+
+# 2️⃣ Install the package in editable mode
 python -m pip install -e ".[dev]"
+
+# 3️⃣ Run the unit tests (CPU)
 pytest -q
 ```
 
-A CUDA build of PyTorch is recommended for training. The test suite runs on the CPU.
+---
 
-## Datasets
-
-| Dataset | Configuration | Notes |
-|---|---|---|
-| sKwandaSCD_V1 | `configs/casf_sKwandaSCD_V1.yaml` | Example configuration |
-| SECOND | `configs/casf_SECOND.yaml` | Example configuration |
-
-Datasets are not redistributed. Each one is described by a CSV manifest with the columns
-`earlier`, `later`, `label` and `trusted`. Paths are relative to the manifest. `trusted = 1` marks
-samples whose labels are ground truth, and `trusted = 0` marks weakly labelled samples. The
-manifest format is read by `casf/data/manifest.py`.
-
-## Training
+## 🎓 Training
 
 ```bash
+# Train on sKwandaSCD_V1 with the default configuration
 python train.py --config configs/casf_sKwandaSCD_V1.yaml
+
+# Override any configuration value
 python train.py --config configs/casf_sKwandaSCD_V1.yaml --set optim.epochs=2 data.batch_size=4
+
+# Resume from a checkpoint
 python train.py --config configs/casf_sKwandaSCD_V1.yaml --resume runs/casf_sKwandaSCD_V1/last.pt
 ```
 
-Any configuration value can be overridden with `--set key.path=value`. Outputs are written to
-`runs/<experiment name>/`: `last.pt`, `best.pt` (selected by validation mIoU), `history.json`, and a
-build log. Channel statistics are estimated from the training split on the first run and stored
-next to the dataset.
+Outputs are written to `runs/<experiment name>/`: `last.pt`, `best.pt` (selected by validation mIoU), `history.json` and a build log.
 
-## Evaluation and Inference
+---
+
+## 🧪 Evaluation & Inference
 
 ```bash
+# Evaluate on the test split
 python test.py --config configs/casf_sKwandaSCD_V1.yaml --checkpoint runs/casf_sKwandaSCD_V1/best.pt
+
+# Predict one scene of any size (tiled, Hann-blended)
 python inference.py --config configs/casf_sKwandaSCD_V1.yaml --checkpoint runs/casf_sKwandaSCD_V1/best.pt \
     --earlier scene_t1.npy --later scene_t2.npy --output results/scene
+
+# Parameter count and latency
 python benchmark.py --config configs/casf_sKwandaSCD_V1.yaml --size 512
 ```
 
-`test.py` writes `test_metrics.json`. `inference.py` tiles a scene of any size into overlapping
-patches, blends the probabilities with a Hann window, and writes label and confidence maps.
-
-## Python API
+### 🐍 Python API
 
 ```python
 from casf.config import load_config
@@ -129,20 +346,73 @@ state = experiment.trainer().fit()
 print(state.best_miou)
 ```
 
-Models are registered by name, so a new architecture only needs a `@MODEL_REGISTRY.register("name")`
-decorator and a `SCDModel` subclass. Losses, the refiner and the metrics are plain classes that
-can be used without the training loop.
+---
 
-## Results
+## 📊 Results
 
-Values below are those reported in the manuscript for CASF. They have not been reproduced with
-this repository yet.
+### 🏆 Quantitative Comparison
 
-| Dataset | mIoU | OA | SeK |
-|---|---|---|---|
-| sKwandaSCD_V1 | 84.8 | 93.4 | 30.1 |
+Results as reported in the manuscript (mean ± standard deviation). **Bold** is best, and underline is the strongest baseline. SeK and SeK₃₇ are defined in the manuscript.
 
-## Repository Structure
+| Method | sKwandaSCD_V1 mIoU | OA | SeK | SECOND mIoU | OA | SeK / SeK₃₇ | LsSCD-Ex mIoU | OA | SeK |
+|---|---|---|---|---|---|---|---|---|---|
+| ClearSCD | 67.3±18.2† | 84.2±2.5† | 14.1† | 63.8±4.3† | 82.1±0.4† | 11.8 / 10.9† | 69.1±7.0† | 84.7±1.2† | 15.2† |
+| HRSCD-S1 | 69.7±15.1 | 85.8±2.1 | 16.3 | 66.2±3.8 | 83.7±0.3 | 13.7 / 12.8 | 71.2±6.4 | 86.3±1.1 | 17.4 |
+| HRSCD-S2 | 68.9±16.4 | 85.1±2.3 | 15.8 | 65.4±4.1 | 83.2±0.5 | 13.2 / 12.4 | 70.8±6.9 | 85.9±1.3 | 16.9 |
+| ChangeMamba | 72.4±12.8 | 87.3±1.8 | 19.6 | 69.5±3.2 | 85.4±0.2 | 17.1 / 16.2 | 74.8±5.2 | 88.7±0.9 | 21.3 |
+| ChangeMask | 74.1±11.2 | 88.2±1.5 | 21.4 | 71.3±2.9 | 86.8±0.4 | 18.9 / 18.0 | 76.3±4.8 | 89.4±0.8 | 23.1 |
+| SSCD-1 | 75.8±10.5 | 89.1±1.2 | 23.2 | 73.0±2.5 | 87.5±0.3 | 20.5 / 19.6 | 78.1±4.1 | 90.2±0.7 | 25.0 |
+| BiSRNet | 76.5±9.8 | 89.7±1.1 | 24.1 | 74.2±2.2 | 88.1±0.2 | 21.3 / 20.5 | 79.0±3.7 | 90.8±0.6 | 25.8 |
+| SCanNet | <u>77.2±9.1</u> | <u>90.1±0.9</u> | <u>25.0</u> | <u>75.1±2.0</u> | <u>88.6±0.2</u> | <u>22.1 / 21.3</u> | <u>79.7±3.2</u> | <u>91.1±0.5</u> | <u>26.6</u> |
+| **CASF (Ours)** | **84.8±5.2** | **93.4±0.4** | **30.1** | **81.9±1.1** | **92.3±0.1** | **27.2 / 26.4** | **84.9±2.1** | **93.6±0.3** | **31.7** |
+
+† lower bound.
+
+<p align="center">
+  <img src="docs/figures/Three_Panel_Geographic_IoU_HeatmapsF1.png" alt="Geographic mIoU heatmaps" width="95%">
+</p>
+
+### 🔍 Qualitative Comparison
+
+<p align="center">
+  <img src="docs/figures/CSTLF_SoA_predictions.png" alt="Qualitative comparison with baseline methods" width="95%">
+</p>
+
+### 🔄 Per-Change-Type F₁ on sKwandaSCD_V1
+
+| Change type | M₁ | M₂ | M₃ | M₄ | M₅ (CASF) | Δ (pp) | Tc | Pfa (%) |
+|---|---|---|---|---|---|---|---|---|
+| Urban Dev. | 78.3 | 82.7 | 85.9 | 87.2 | **91.2** | 4.0 | 0.89 | 3.2 |
+| Deforestation | 76.8 | 81.4 | 84.6 | 86.1 | **89.7** | 3.6 | 0.92 | 4.1 |
+| Water Body | 82.1 | 85.9 | 88.3 | 89.1 | **92.4** | 3.3 | 0.94 | 2.7 |
+| Agric. Trans. | 65.2 | 69.8 | 72.1 | 74.6 | **78.4** | 3.8 | 0.86 | 5.8 |
+| Grassland | 62.7 | 67.3 | 70.8 | 73.2 | **76.8** | 3.6 | 0.83 | 6.2 |
+| Infrastructure | 79.6 | 83.2 | 86.7 | 88.0 | **90.8** | 2.8 | 0.91 | 3.5 |
+| Seasonal | 71.4 | 75.8 | 79.2 | 80.7 | **84.1** | 3.4 | 0.88 | 4.6 |
+| Disaster | 68.9 | 73.5 | 76.8 | 78.3 | **82.6** | 4.3 | 0.85 | 5.1 |
+| **Macro Avg** | 73.1 | 77.5 | 80.5 | 82.2 | **85.8** | 3.6 | 0.89 | 4.4 |
+| **Weighted Avg** | 74.8 | 79.1 | 82.3 | 84.0 | **87.2** | 3.2 | 0.90 | 3.9 |
+
+M₁: HRSCD-S1; M₂: ChangeMamba; M₃: BiSRNet; M₄: SCanNet; M₅: CASF (Ours). Δ is the gain over M₄.
+
+### 💡 Ablation Study
+
+Removing the asymmetric encoding reduces mIoU by 5.0 points on sKwandaSCD_V1 and by 4.2 points on SECOND, as reported in the manuscript.
+
+<p align="center">
+  <img src="docs/figures/CASF_fig10_ablation_final.png" alt="Ablation study" width="95%">
+</p>
+
+### ⚡ Computational Efficiency
+
+<p align="center">
+  <img src="docs/figures/efficient_trade_offFigure_9.png" alt="Accuracy and efficiency trade-off" width="70%">
+  <img src="docs/figures/models_complexity_Figure_3.png" alt="Model complexity" width="70%">
+</p>
+
+---
+
+## 📁 Repository Structure
 
 ```
 casf/
@@ -150,7 +420,7 @@ casf/
   registry.py            name-to-class registry for models
   factory.py             builds datasets, model, loss, optimiser and refiner from one config
   functional.py          entropy, confidence and dihedral augmentation helpers
-  models/                MSFFN, DbTSAM, CTFN, the CASF network, and the SCDModel base class
+  models/                CNN streams (MSFFN), DbTSAM, CTFN, the CASF network, SCDModel base
   losses/                the four loss terms and the weighted CASFLoss
   refinement/            ThresholdSchedule and PseudoLabelRefiner (WS-PLR)
   data/                  manifests, paired patch datasets, statistics, tiling
@@ -158,53 +428,62 @@ casf/
   engine/                Trainer, Evaluator and TiledPredictor
   utils/                 checkpointing, seeding and logging
 configs/                 experiment configurations
+docs/figures/            figures used in this README
 tests/                   unit and smoke tests (CPU)
 train.py  test.py  inference.py  benchmark.py
 ```
 
-## Implementation Notes
+---
 
-The following choices differ from, or extend, the manuscript. They are needed to run the method at
-256 px patches on current GPUs, or they fill details the manuscript does not give.
+## 🔧 Implementation Notes
 
-- **DbTSAM** attends over pooled patch tokens rather than all `H x W` pixels. Full pixel attention is
-  not practical at this patch size. The pooling size is `model.attention_patch_size`.
-- **CTFN** scans pooled patch tokens rather than individual pixels (`model.scan_patch_size`).
-- **Loss normalisation.** `L_temp` and `L_cons` use means rather than sums.
+These choices differ from, or extend, the manuscript:
+
+- **DbTSAM** attends over pooled patch tokens, not every pixel, because full attention is not practical at 256 px.
+- **CTFN** scans pooled patch tokens over the epoch axis.
+- **Loss normalisation:** `L_temp` and `L_cons` use means rather than sums.
 - **Confidence weights** in `L_psu` are detached from the graph.
-- **Round schedule.** Refinement round `k` is assigned to the epoch slice
-  `floor(K * epoch / (total_epochs - 1))`, so the final epoch reaches the last threshold `tau_min`.
-  The manuscript does not state this mapping.
-- **Early stopping** uses a patience of 20 epochs (`optim.patience`), which is a choice of this
-  implementation.
-- **Augmentation** is applied consistently to both epochs. Before pseudo-labels are stored, the
-  augmentation is inverted with the dihedral group, so the buffer always holds labels in the
-  original orientation.
+- **Round schedule:** refinement round `k` is assigned to the epoch slice `floor(K · epoch / (total_epochs − 1))`, so the final epoch reaches τ_min. The manuscript does not state this mapping.
+- **Early stopping** patience of 20 epochs is an implementation choice.
+- **Augmentation** is applied to both epochs consistently. The augmentation is inverted before pseudo-labels are stored.
 - **Trusted samples** keep their labels and are excluded from pseudo-labelling.
 - **Statistics** are computed on the training split only.
 
-## Reproducing Experiments
+---
 
-Experiments are fully specified by a configuration file and the seed in it. To run an ablation, copy
-the configuration and change the relevant `model.*` or `pseudo_label.*` value with `--set`.
+## 📝 Citation
 
-## Citation
+If you find this work useful, please cite the manuscript:
 
 ```bibtex
 @article{mwubahimana_casf,
-  title   = {Breaking Temporal Symmetry in Semantic Change Detection: Cross-Asymmetric Spatio-Temporal
-             Structural Representation Learning Under Weak Supervision},
-  author  = {Mwubahimana, Boaz and Yan, Jianguo},
-  journal = {To be decided},
-  year    = {2026},
-  note    = {Under review}
+  author={Mwubahimana, Boaz and Miao, Dingruibo and Jianguo, Yan and Tan, Yumin and Ma, Le and Roy, Swalpa Kumar and Nsanziyera, Ange Felix and Dukundane, Remy and Huang, Xiao and Wang, Ruisheng},
+  journal={IEEE Transactions on Geoscience and Remote Sensing},
+  title={Breaking Temporal Symmetry in Semantic Change Detection: Cross-Asymmetric Spatio-Temporal Structural Representation Learning Under Weak Supervision},
+  year={2026},
+  note={Manuscript under review}
 }
 ```
 
-## License
+---
 
-To be decided by the authors. Until a license file is added, all rights are reserved.
+## 🙏 Acknowledgments
 
-## Contact
+*(To be completed with the funding statements from the manuscript.)*
 
-Boaz Mwubahimana, State Key Laboratory of LIESMARS, Wuhan University.
+---
+
+## 📞 Contact
+
+**📧 Corresponding Authors:**
+- **Dingruibo Miao**: [miaodrb@whu.edu.cn](mailto:miaodrb@whu.edu.cn)
+- **Yan Jianguo**: [jgyan@whu.edu.cn](mailto:jgyan@whu.edu.cn)
+
+**📧 Lead Author:**
+- **Boaz Mwubahimana**: *(contact address to be added)*
+
+---
+
+## 📄 License
+
+*To be decided by the authors. Until a license file is added, all rights are reserved.*
