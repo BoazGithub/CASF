@@ -423,4 +423,4 @@ we thank all data providers
 
 ## 📄 License
 
-*To be decided by the authors. Until a license file is added, all rights are reserved.*
+*all rights are reserved.*
