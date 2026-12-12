@@ -30,7 +30,7 @@
 ## 📢 Latest News
 
 ```diff
-+ 📝 2026: Manuscript in IEEE TGRS format
++ 📝 2026: Manuscript at IEEE TGRS
 ```
 
 ---
