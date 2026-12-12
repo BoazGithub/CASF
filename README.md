@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Manuscript-blue?style=for-the-badge" alt="Status">
+  <img src="https://img.shields.io/badge/Status-pt-blue?style=for-the-badge" alt="Status">
   <img src="https://img.shields.io/badge/IEEE%20TGRS-Submitted-blue?style=for-the-badge" alt="IEEE TGRS">
   <img src="https://img.shields.io/badge/sKwandaSCD__V1%20mIoU-84.8%25-orange?style=for-the-badge" alt="sKwandaSCD_V1 mIoU">
   <img src="https://img.shields.io/badge/LsSCD--Ex%20mIoU-84.9%25-red?style=for-the-badge" alt="LsSCD-Ex mIoU">
@@ -274,7 +274,7 @@ scikit-learn, opencv-python-headless
 </tr>
 </table>
 
-The manuscript reports experiments with Python 3.11, PyTorch 2.6, CUDA 12.4 and cuDNN 9, using FP16 mixed precision on an NVIDIA RTX 6000 Ada GPU.
+The experiments with Python 3.11, PyTorch 2.6, CUDA 12.4 and cuDNN 9, using FP16 mixed precision on an NVIDIA RTX 6000 Ada GPU.
 
 ### ⚙️ Installation
 
@@ -341,7 +341,7 @@ print(state.best_miou)
 
 ### 🏆 Quantitative Comparison
 
-Results as reported in the manuscript (mean ± standard deviation). **Bold** is best, and underline is the strongest baseline. SeK and SeK₃₇ are defined in the manuscript.
+Results (mean ± standard deviation). **Bold** is best, and underline is the strongest baseline. SeK and SeK₃₇t.
 
 | Method | sKwandaSCD_V1 mIoU | OA | SeK | SECOND mIoU | OA | SeK / SeK₃₇ | LsSCD-Ex mIoU | OA | SeK |
 |---|---|---|---|---|---|---|---|---|---|
@@ -359,7 +359,7 @@ Results as reported in the manuscript (mean ± standard deviation). **Bold** is 
 ### <img width="1205" height="617" alt="image" src="https://github.com/user-attachments/assets/75bd8410-429f-4176-af42-d2445e1c3b99" />
 ### 💡 Ablation Study
 
-The ablations reported in the manuscript's text are:
+The ablations reported are:
 
 - **sKwandaSCD_V1 (mIoU):** removing DbTSAM from the full model lowers mIoU from 84.8% to 81.2%, and removing MSFFN from that reduced model lowers it to 79.8%.
 - **SECOND (mIoU):** removing MSFFN lowers mIoU by 5.0 points, and removing DbTSAM lowers it by 4.2 points.
@@ -394,7 +394,7 @@ train.py  test.py  inference.py  benchmark.py
 
 ## 📝 Citation
 
-If you find this work useful, please cite the manuscript:
+If you find this work useful, please cite if the paper released:
 
 ```bibtex
 @article{mwubahimana_casf,
